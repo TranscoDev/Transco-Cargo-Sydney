@@ -1219,6 +1219,17 @@ export async function askAi(question: string, sessionId: string) {
 
 // A customer's voice note (downloaded from the office WhatsApp Web) → what
 // they said. `unsure` = it couldn't make it out.
+export async function seePhoto(photo: { data: string; mimeType: string }) {
+  const res = await fetch(`${API_BASE_URL}/api/ask-ai/see`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ photo }),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.error || `Photo failed (${res.status})`);
+  return body as { text: string };
+}
+
 export async function hearVoiceNote(voice: { data: string; mimeType: string }) {
   const res = await fetch(`${API_BASE_URL}/api/ask-ai/hear`, {
     method: "POST",

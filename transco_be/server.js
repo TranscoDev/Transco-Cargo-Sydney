@@ -7622,6 +7622,40 @@ app.post('/api/ask-ai/hear', async (req, res) => {
   }
 });
 
+// Ask AI photo: a customer's picture from the office WhatsApp Web (or a
+// screenshot) → a short description of what's in it, put in the box for
+// staff to check, then asked as usual. The bot can't see pictures, so the
+// words carry it. Nothing is saved.
+const ASK_AI_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+app.post('/api/ask-ai/see', async (req, res) => {
+  const photo = req.body?.photo;
+  const mimeType = typeof photo?.mimeType === 'string' ? photo.mimeType.toLowerCase() : '';
+  const data = typeof photo?.data === 'string' ? Buffer.from(photo.data, 'base64') : null;
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(mimeType)) {
+    return res.status(400).json({ error: 'That file is not a picture. Pick a JPG or PNG photo.' });
+  }
+  if (!data || !data.length || data.length > ASK_AI_PHOTO_MAX_BYTES) {
+    return res.status(400).json({ error: 'That picture is too big. Please pick a smaller one.' });
+  }
+  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Photo reading is not set up.' });
+  try {
+    const text = String(await require('./agentAnswer').callGemini(
+      'A customer of a cargo company (Transco Cargo Sydney: boxes and items shipped Australia → Sri Lanka/India) sent this picture on WhatsApp. ' +
+      'Describe it for the staff member who will ask the price bot about it. One or two short plain lines in English: what the items are, how many, ' +
+      'rough size if you can tell (say "about"), and anything that matters for shipping (fragile, liquid, battery, used/new, packed or not). ' +
+      'If it is a screenshot or document, write out the words that matter (sizes, weights, addresses, prices, questions). ' +
+      'Never guess brands or numbers you cannot see. If you cannot tell what it is, say so. Return only the description.',
+      'What is in this picture?',
+      { data, mimeType }
+    ) || '').trim();
+    if (!text) return res.status(502).json({ error: 'Could not read the picture just now. Please describe it instead.' });
+    res.json({ text: `[Photo: ${text.replace(/\s*\n+\s*/g, ' ')}]` });
+  } catch (err) {
+    console.error('Ask AI photo failed:', err.response?.status || '', err.message);
+    res.status(500).json({ error: 'Could not read the picture just now. Please try again.' });
+  }
+});
+
 // Push notifications (pushNotify.js): staff get new bookings and their
 // tasks, My Transco customers get staff messages. Booking pop-ups ride on
 // the booking.created event every booking path already sends.

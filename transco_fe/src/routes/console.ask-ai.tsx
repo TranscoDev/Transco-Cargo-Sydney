@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  ArrowLeft, Check, ChevronDown, ClipboardPaste, Copy, Loader2, Mic, Paperclip, Pencil, Plus, RotateCcw, Search, SendHorizontal, Sparkles, Trash2, UserPlus, UserRound, WandSparkles, X,
+  ArrowLeft, Check, ChevronDown, ClipboardPaste, Copy, Image as ImageIcon, Loader2, Mic, Paperclip, Pencil, Plus, RotateCcw, Search, SendHorizontal, Sparkles, Trash2, UserPlus, UserRound, WandSparkles, X,
 } from "lucide-react";
 
 import { PageHeader, PageShell } from "@/components/transco/page-kit";
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   addAiThreadMessage, askAi, createAiThread, editAiThreadMessage, fetchAiThread, fetchAiThreads,
-  hearVoiceNote, importAiThreadMessages, openAiThreadForCustomer, saveAiThreadCustomer, suggestAiThreadReply, updateAiThread,
+  hearVoiceNote, importAiThreadMessages, seePhoto, openAiThreadForCustomer, saveAiThreadCustomer, suggestAiThreadReply, updateAiThread,
   type AiThread, type AiThreadMessage, type AiThreadRow,
 } from "@/lib/transco/api";
 import { parseWhatsAppPaste, senderIsPhone } from "@/lib/transco/whatsapp-paste";
@@ -454,6 +454,7 @@ function QuickChat({ onBack }: { onBack: () => void }) {
   // "New question" starts a fresh chat, so the bot forgets the last one.
   const [sessionId, setSessionId] = useState(newSession);
   const endRef = useRef<HTMLDivElement>(null);
+  const photo = usePhotoReader((t) => setText((cur) => addHeard(cur, t)), setError);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -536,10 +537,12 @@ function QuickChat({ onBack }: { onBack: () => void }) {
               void send();
             }
           }}
-          placeholder="Type the customer's question…"
+          onPaste={photo.onPaste}
+          placeholder="Type the customer's question… (or paste a photo)"
           rows={2}
           className="min-h-15 flex-1 resize-none"
         />
+        <PhotoButton disabled={busy} busy={photo.busy} className="h-15" onPick={(f) => void photo.read(f)} />
         <VoiceNoteButton disabled={busy} className="h-15" onHeard={(t) => setText((cur) => addHeard(cur, t))} onError={setError} />
         <Button onClick={() => void send()} disabled={busy || !text.trim()} className="h-15">
           <SendHorizontal className="h-4 w-4" />
@@ -700,6 +703,83 @@ function VoiceNoteButton({ disabled, className, onHeard, onError }: {
   );
 }
 
+// A customer's picture (WhatsApp Web → download, or copy and Ctrl+V in
+// the box) → a short "[Photo: …]" description in the box, for staff to
+// check before asking. Big photos are shrunk first so they upload fast.
+function shrinkPhoto(file: Blob) {
+  return new Promise<Blob>((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((b) => resolve(b || file), "image/jpeg", 0.85);
+    };
+    // A type the browser can't open (e.g. iPhone HEIC): send it as it is.
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
+function usePhotoReader(onText: (text: string) => void, onError: (message: string | null) => void) {
+  const [busy, setBusy] = useState(false);
+  const read = async (file: File | Blob | undefined | null) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { onError("That file is not a picture. Pick a JPG or PNG photo."); return; }
+    onError(null);
+    setBusy(true);
+    try {
+      const small = await shrinkPhoto(file);
+      const r = await seePhoto({ data: await fileBase64(small), mimeType: small.type || file.type });
+      onText(r.text);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Could not read the picture.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Ctrl+V of a copied picture into the box.
+  const onPaste = (e: ClipboardEvent) => {
+    const item = Array.from(e.clipboardData.items).find((i) => i.kind === "file" && i.type.startsWith("image/"));
+    if (!item) return;
+    e.preventDefault();
+    void read(item.getAsFile());
+  };
+  return { busy, read, onPaste };
+}
+
+function PhotoButton({ disabled, busy, className, onPick }: {
+  disabled?: boolean; busy: boolean; className?: string; onPick: (file: File | undefined) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; onPick(f); }}
+      />
+      <Button
+        type="button"
+        variant="outline"
+        disabled={disabled || busy}
+        className={className}
+        onClick={() => inputRef.current?.click()}
+        title="Pick a customer's photo (or copy it and press Ctrl+V in the box) — a short description goes in the box"
+      >
+        {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-1.5 h-4 w-4" />}
+        {busy ? "Looking…" : "Photo"}
+      </Button>
+    </>
+  );
+}
+
 // Copies the AI's reply, ready to paste into WhatsApp for the customer.
 function CopyReply({ text }: { text: string }) {
   const [state, setState] = useState<"" | "copied" | "failed">("");
@@ -744,6 +824,7 @@ function ThreadChat({ id, notice, onBack, onChanged, onDeleted }: {
 
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const photo = usePhotoReader((t) => setText((cur) => addHeard(cur, t)), setError);
 
   const update = (t: AiThread) => { setThread(t); onChanged(); };
 
@@ -884,7 +965,8 @@ function ThreadChat({ id, notice, onBack, onChanged, onDeleted }: {
               void add("customer");
             }
           }}
-          placeholder="Paste the customer's WhatsApp message…"
+          onPaste={photo.onPaste}
+          placeholder="Paste the customer's WhatsApp message… (or a photo)"
           rows={2}
           className="min-h-15 resize-none"
         />
@@ -898,6 +980,7 @@ function ThreadChat({ id, notice, onBack, onChanged, onDeleted }: {
             We sent
           </Button>
           {/* Words go in the box; staff check them, then pick Customer said or We sent. */}
+          <PhotoButton disabled={!!busy} busy={photo.busy} onPick={(f) => void photo.read(f)} />
           <VoiceNoteButton disabled={!!busy} onHeard={(t) => setText((cur) => addHeard(cur, t))} onError={setError} />
         </div>
       </div>
