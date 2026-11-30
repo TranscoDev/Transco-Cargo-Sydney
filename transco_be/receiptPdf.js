@@ -21,7 +21,9 @@ const COMPANY = {
   address: 'Unit 1, No 79 Station Road, Seven Hills NSW 2147',
   phone: '0434 842 023',
   email: 'transcosydney@gmail.com',
-  web: 'my.transcosydney.com.au'
+  // Website shown on receipts — follows PORTAL_SITE_URL (Railway) so the
+  // main-domain switch is one variable, not a code change.
+  web: (process.env.PORTAL_SITE_URL || 'https://my.transcosydney.com.au').replace(/^https?:\/\//, '').replace(/\/$/, '')
 };
 const LOGO_FILE = path.join(__dirname, 'media', 'transco-logo.png');
 

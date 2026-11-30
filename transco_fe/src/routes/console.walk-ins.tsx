@@ -11,12 +11,13 @@ import { useConversations } from "@/lib/transco/store";
 import type { Booking } from "@/lib/transco/types";
 import { fetchPaperFormToken } from "@/lib/transco/api";
 import { notify } from "@/lib/transco/notify";
+import { SITE_URL } from "@/lib/transco/site";
 
 export const Route = createFileRoute("/console/walk-ins")({
   component: WalkInsPage,
 });
 
-const FORM_URL = "https://my.transcosydney.com.au/dropoff.html";
+const FORM_URL = `${SITE_URL}/dropoff.html`;
 
 type View = "confirm" | "today" | "all";
 

@@ -1,4 +1,5 @@
 import type { ScheduleCountry, ScheduleDate } from "@/lib/transco/schedule";
+import { SITE_HOST } from "@/lib/transco/site";
 
 /**
  * Draws a 1080×1080 "Next shipping dates" picture for staff to send on
@@ -61,7 +62,7 @@ export async function downloadCalendarPicture(sections: PictureSection[]) {
   }
 
   pill(g, "Book before the cut-off date", 60, 840, S - 120, 88, ORANGE, `800 40px ${FONT}`);
-  pill(g, "my.transcosydney.com.au", 60, 946, S - 120, 88, TEAL, `800 40px ${FONT}`);
+  pill(g, SITE_HOST, 60, 946, S - 120, 88, TEAL, `800 40px ${FONT}`);
 
   const blob: Blob = await new Promise((res) => cv.toBlob((b) => res(b!), "image/png"));
   const a = document.createElement("a");

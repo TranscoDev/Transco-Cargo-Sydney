@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { downloadCalendarPicture, type PictureSection } from "@/lib/transco/calendarPicture";
+import { SITE_URL } from "@/lib/transco/site";
 import { CalendarDays, Download, ExternalLink, History, PenLine, Plane, Plus, Ship, Trash2 } from "lucide-react";
 
 import { EmptyState, ErrorState, LoadingRows, PageShell, PageHeader, SectionHeading, StatusBadge } from "@/components/transco/page-kit";
@@ -37,7 +38,7 @@ const COUNTRIES: { key: ScheduleCountry; label: string; page: string }[] = [
   { key: "sri_lanka", label: "🇱🇰 Sri Lanka", page: "/sri-lanka.html" },
   { key: "india", label: "🇮🇳 India", page: "/india.html" },
 ];
-const WEBSITE = "https://my.transcosydney.com.au";
+const WEBSITE = SITE_URL;
 
 /**
  * Staff keep the shipping calendar up to date here: each cutoff date (the

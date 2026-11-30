@@ -60,10 +60,13 @@ const DETAILS = [
 // Started from the manager's "Agent Transco" document, with our current
 // details where they differ (booking includes the declaration, live dates,
 // India, My Transco).
+// Website address in the default texts follows PORTAL_SITE_URL (Railway).
+// Sections already saved on the Agent Transco page keep their own text.
+const SITE = (process.env.PORTAL_SITE_URL || 'https://my.transcosydney.com.au').replace(/\/$/, '');
 const SECTIONS = [
   {
     key: 'about', title: 'About us',
-    default: 'Transco Cargo Sydney ships personal effects from Sydney, Australia to Sri Lanka (and India) by Sea Freight and Express Air Freight. We give quotes, shipping dates, drop-off and pickup details, packing and customs guidance, and tracking help.\nWebsite: https://my.transcosydney.com.au'
+    default: 'Transco Cargo Sydney ships personal effects from Sydney, Australia to Sri Lanka (and India) by Sea Freight and Express Air Freight. We give quotes, shipping dates, drop-off and pickup details, packing and customs guidance, and tracking help.\nWebsite: ' + SITE
   },
   {
     key: 'hours', title: 'Drop-off, box collection & home pickup',
@@ -71,7 +74,7 @@ const SECTIONS = [
   },
   {
     key: 'booking', title: 'Booking & declaration',
-    default: 'Customers book online at https://my.transcosydney.com.au/account.html#/book — the shipping declaration is part of the booking (the old website declaration form is no longer used).\nAt the warehouse counter, customers can scan our QR code and fill the drop-off form on their phone; staff help them.\nCustomers can see their bookings, BL number and status in My Transco: https://my.transcosydney.com.au/account.html'
+    default: 'Customers book online at ' + SITE + '/account.html#/book — the shipping declaration is part of the booking (the old website declaration form is no longer used).\nAt the warehouse counter, customers can scan our QR code and fill the drop-off form on their phone; staff help them.\nCustomers can see their bookings, BL number and status in My Transco: ' + SITE + '/account.html'
   },
   {
     key: 'boxes', title: 'Where to get boxes',

@@ -21,7 +21,7 @@ const FIELDS = [
   { key: 'phone', group: 'Contact', label: 'Main phone', default: '0434 842 023' },
   { key: 'email', group: 'Contact', label: 'Email', default: 'transcosydney@gmail.com' },
   { key: 'address', group: 'Contact', label: 'Address', default: 'Unit 1, No 79 Station Road, Seven Hills NSW 2147' },
-  { key: 'website', group: 'Contact', label: 'Website', default: 'https://my.transcosydney.com.au' },
+  { key: 'website', group: 'Contact', label: 'Website', default: (process.env.PORTAL_SITE_URL || 'https://my.transcosydney.com.au').replace(/\/$/, '') },
   { key: 'brand_colour', group: 'Look', label: 'Brand colour', default: '#0f8f86', type: 'colour' },
   { key: 'bot_name', group: 'Chat bot', label: 'Bot name', default: 'Agent Transco' },
   { key: 'pdf_footer', group: 'Forms & PDFs', label: 'Footer text on PDFs', default: '', multiline: true }

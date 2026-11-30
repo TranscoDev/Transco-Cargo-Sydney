@@ -45,7 +45,7 @@ const VOICE_LIMIT_REPLY =
   'කරුණාකර ඔබේ ප්‍රශ්නය text message එකක් ලෙස type කරන්න.\n' +
   'தயவுசெய்து உங்கள் கேள்வியை text message ஆக type செய்யுங்கள்.';
 // Signed-out visitors: the My Transco invite + name/phone form (see /contact).
-const ACCOUNT_URL = 'https://my.transcosydney.com.au/account.html';
+const ACCOUNT_URL = (process.env.PORTAL_SITE_URL || 'https://my.transcosydney.com.au').replace(/\/$/, '') + '/account.html';
 const CONTACT_SAVED_REPLY = (name, phone) =>
   `Thanks ${name.split(' ')[0]}! 🙏 We've saved your details — our team can reach you on ${phone}.\n\n` +
   `👉 Create your free My Transco account to see our replies, your bookings and tracking anytime: ${ACCOUNT_URL}`;
