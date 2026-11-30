@@ -1281,6 +1281,8 @@
     var chatMic = document.querySelector("#ta-input-row .tc-voice-btn");
     if (!mic || !chatMic) return;
     mic.hidden = false;
+    // Guarded: a phone still holding the older cached chat-voice.js has no hint().
+    try { if (window.TranscoChatVoice && TranscoChatVoice.hint) TranscoChatVoice.hint(mic, "right"); } catch (e) {}
     mic.addEventListener("click", function () {
       document.getElementById("ta-launch-input").blur();
       openChat(false);

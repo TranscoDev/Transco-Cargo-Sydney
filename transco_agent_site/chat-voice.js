@@ -37,8 +37,66 @@
       ".tc-voice-bar span{flex:1;min-width:0}" +
       ".tc-voice-time{font-variant-numeric:tabular-nums;font-weight:600;color:#1d3557}" +
       ".tc-voice-cancel,.tc-voice-send{flex-shrink:0;height:34px;border-radius:17px;border:none;cursor:pointer;font-size:14px;padding:0 14px;font-family:inherit}" +
-      ".tc-voice-cancel{background:#e3e6e4;color:#333}.tc-voice-send{background:#1d3557;color:#fff;font-weight:600}";
+      ".tc-voice-cancel{background:#e3e6e4;color:#333}.tc-voice-send{background:#1d3557;color:#fff;font-weight:600}" +
+      // "Speak in Sinhala / Tamil / English" bubble above the mic + soft pulse.
+      ".tc-voice-wrap{position:relative;flex-shrink:0;display:inline-flex}" +
+      ".tc-voice-hint{position:absolute;bottom:calc(100% + 9px);left:0;z-index:5;background:#1a2236;color:#fff;font-size:12.5px;" +
+      "font-weight:600;line-height:1.3;padding:6px 10px;border-radius:10px;white-space:nowrap;pointer-events:none;" +
+      "box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:1;transition:opacity .35s,transform .35s}" +
+      ".tc-voice-hint.out{opacity:0;transform:translateY(3px)}" +
+      ".tc-voice-hint:after{content:'';position:absolute;top:100%;left:16px;border:6px solid transparent;border-top-color:#1a2236}" +
+      ".tc-voice-btn:disabled+.tc-voice-hint{display:none}" +
+      ".tc-voice-hint.right{left:auto;right:0}.tc-voice-hint.right:after{left:auto;right:20px}" +
+      ".tc-voice-pulse{animation:tcMicPulse 2s ease-out infinite}" +
+      "@keyframes tcMicPulse{0%{box-shadow:0 0 0 0 rgba(30,160,140,.5)}70%,100%{box-shadow:0 0 0 12px rgba(30,160,140,0)}}" +
+      "@media (prefers-reduced-motion:reduce){.tc-voice-pulse{animation:none}}";
     document.head.appendChild(s);
+  }
+
+  // Cycles "speak in සිංහල / தமிழ் / English" above a mic button and pulses it.
+  // Goes away for good once this person has sent a voice message.
+  var HINTS = ["සිංහලෙන් කතා කරන්න", "தமிழில் பேசுங்கள்", "Speak in English"];
+  var USED_KEY = "tcVoiceUsed";
+  var hints = [];
+  function used() { try { return localStorage.getItem(USED_KEY) === "1"; } catch (e) { return false; } }
+  function hideHints() {
+    hints.forEach(function (h) {
+      if (h.tip.parentNode) h.tip.parentNode.removeChild(h.tip);
+      h.btn.classList.remove("tc-voice-pulse");
+    });
+    hints = [];
+  }
+  function markUsed() { try { localStorage.setItem(USED_KEY, "1"); } catch (e) {} hideHints(); }
+  function hint(btn, align) {
+    if (!btn || used()) return;
+    addStyle();
+    var wrap = btn.parentNode;
+    if (!wrap || !wrap.classList || !wrap.classList.contains("tc-voice-wrap")) {
+      wrap = document.createElement("span");
+      wrap.className = "tc-voice-wrap";
+      btn.parentNode.insertBefore(wrap, btn);
+      wrap.appendChild(btn);
+    }
+    var tip = document.createElement("span");
+    tip.className = "tc-voice-hint" + (align === "right" ? " right" : "");
+    tip.setAttribute("aria-hidden", "true");
+    var i = 0;
+    tip.textContent = HINTS[0];
+    // Always visible; every 3s it fades out, changes language and fades back.
+    // A timer, not a CSS animation, so phones with animations turned off
+    // (Android "Remove animations" / battery saver) still show it.
+    var timer = setInterval(function () {
+      if (!tip.parentNode) { clearInterval(timer); return; }
+      tip.classList.add("out");
+      setTimeout(function () {
+        i = (i + 1) % HINTS.length;
+        tip.textContent = HINTS[i];
+        tip.classList.remove("out");
+      }, 380);
+    }, 3000);
+    wrap.appendChild(tip);
+    btn.classList.add("tc-voice-pulse");
+    hints.push({ btn: btn, tip: tip });
   }
 
   function toBase64(blob) {
@@ -136,6 +194,7 @@
           cleanUp();
           if (!keep) return;
           if (tooShort || !blob.size) { alert(t.tooShort || "That was too short — hold on a little longer and try again."); return; }
+          markUsed();
           var played = { url: URL.createObjectURL(blob), seconds: seconds };
           toBase64(blob).then(function (data) { send({ data: data, mimeType: mime.split(";")[0] }, played); });
         };
@@ -149,6 +208,7 @@
     });
 
     row.insertBefore(btn, input);
+    hint(btn);
   }
 
   // ---------- the customer's own voice note, shown like WhatsApp ----------
@@ -243,5 +303,5 @@
     el.appendChild(line);
   }
 
-  window.TranscoChatVoice = { attach: attach, bubble: bubble, heard: heard };
+  window.TranscoChatVoice = { attach: attach, bubble: bubble, heard: heard, hint: hint };
 })();
