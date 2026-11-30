@@ -120,8 +120,8 @@ function CostRatesPage() {
               </p>
             </div>
             <p className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-              Door delivery (D2D Z1–Z3) and home pickup (SYD collect) cost what the costing sheet charges for them. The zone comes from the
-              receiver's town.
+              Door delivery (D2D Z1–Z3), home pickup (SYD collect), empty boxes and "Other" lines (e.g. Excess) cost what the costing sheet
+              charges for them. The zone comes from the receiver's town.
             </p>
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs text-muted-foreground">

@@ -10,7 +10,8 @@
 //   Paid columns = the costing sheet's "Paid by" lines
 //   Costs        = the costing lines' counts × the cost rates (Finance →
 //                  Cost rates); door delivery and home pickup cost what the
-//                  costing sheet charges; wine boxes and TVs too, until a
+//                  costing sheet charges; so do empty boxes and "Other"
+//                  lines (e.g. Excess); wine boxes and TVs too, until a
 //                  rate is set for them.
 // BLs imported from the old shipment sheet (no booking) show the money that
 // sheet had (their invoice + payments).
@@ -19,14 +20,15 @@ const XLSX = require('xlsx');
 const SLCities = require('./slCities');
 const { rowFor, COLUMNS: BOX_COLUMNS } = require('./landingSheet');
 
-const DEFAULT_RATES = { teaChest: 25, giftBox: 20, wineBox: null, quarterCbm: 43, oddPerCbm: 200, emptyBox: 7, tv: null };
+// Empty boxes and "Other" lines (e.g. Excess) have no rate: their price
+// changes, so they cost what the costing sheet charges for them.
+const DEFAULT_RATES = { teaChest: 25, giftBox: 20, wineBox: null, quarterCbm: 43, oddPerCbm: 200, tv: null };
 const RATE_LABELS = {
   teaChest: 'Tea Chest (each)',
   giftBox: 'Gift Box (each)',
   wineBox: 'Wine Box (each)',
   quarterCbm: 'Quarter CBM box (each)',
   oddPerCbm: 'Odd-size box (per 1 CBM)',
-  emptyBox: 'Empty box (each)',
   tv: 'TV (each)'
 };
 // EFTPOS was replaced by PayID: its column shows only on a shipment that has some.
@@ -94,7 +96,7 @@ function costsFromCosting(costing, town, rates) {
     else if (kind === 'gift_box') costs.gbCost += qty * (rates.giftBox || 0);
     else if (kind === 'wine_box') costs.wbCost += rateOr(rates.wineBox, qty, amount);
     else if (kind === 'quarter_cbm') costs.otherCost += qty * (rates.quarterCbm || 0);
-    else if (kind === 'extra_boxes') costs.otherCost += qty * (rates.emptyBox || 0);
+    else if (kind === 'extra_boxes') costs.otherCost += amount;
     else if (kind === 'tv' || kind.startsWith('tv_')) costs.otherCost += rateOr(rates.tv, qty, amount);
     else if (kind === 'pickup') costs.sydCollect += amount;
     else if (kind === 'door') {
@@ -110,10 +112,12 @@ function costsFromCosting(costing, town, rates) {
       else checks.push('Odd-size item not measured');
     } else if (kind === 'general') costs.otherCost += amount;
     else {
-      // "other" lines (and old lines with no type) are a charge to the
-      // customer only — no cost — unless their name is an added item.
+      // "Other" lines (e.g. Excess) cost what the costing sheet charges,
+      // unless their name is an added item. Old lines with no type stay a
+      // charge to the customer only (they can be the freight itself).
       const item = (rates.custom || []).find(c => nameKey(c.name) === nameKey(l.label));
       if (item) costs.otherCost += qty * item.rate;
+      else if (kind === 'other') costs.otherCost += amount;
     }
   }
   for (const k of COST_KEYS) costs[k] = r2(costs[k]);

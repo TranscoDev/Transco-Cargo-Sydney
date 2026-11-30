@@ -55,7 +55,13 @@ const extraHeaders = previewOrigin ? { 'x-robots-tag': 'noindex, nofollow' } : {
 
 // Pages that were removed or renamed — old links and bookmarks land on
 // the replacement instead of a 404.
-const redirects = { '/prices.html': '/box-info' };
+// /declaration-form was the old Hostinger site's link (to a Fillout form);
+// it now opens our own declaration / drop-off form.
+const redirects = {
+  '/prices.html': '/box-info',
+  '/declaration-form': '/dropoff',
+  '/declaration-form.html': '/dropoff'
+};
 
 const worker = `const PAGES = ${JSON.stringify(pages)};
 const SCRIPTS = ${JSON.stringify(scripts)};
