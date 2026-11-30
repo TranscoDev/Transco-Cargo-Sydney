@@ -19,7 +19,7 @@ const LIVE_API_ORIGIN = 'https://transco-backend-production.up.railway.app';
 // to transco-site → Custom domains in Cloudflare and show Active. Then set
 // true and deploy: my. and www. forward to the main address, and links in
 // the site's scripts use it. Undo = false + deploy.
-const MAIN_SITE_LIVE = false;
+const MAIN_SITE_LIVE = true;
 const MAIN_HOST = 'transcosydney.com.au';
 const OLD_SITE = 'https://my.transcosydney.com.au';
 const SITE = MAIN_SITE_LIVE ? 'https://' + MAIN_HOST : OLD_SITE;
