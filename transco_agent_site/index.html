@@ -593,6 +593,11 @@
   .ta-launch-hello { margin: 2px 0 12px; font-size: 18px; font-weight: 800; color: var(--navy); text-align: center; }
   .ta-launch-form { display: flex; flex-direction: column; gap: 12px; }
   #ta-launch-input { width: 100%; min-height: 58px; padding: 14px 16px; border: 1.5px solid #cfd4d8; border-radius: 16px; font-size: 16px; font-family: inherit; background: #fff; color: var(--ink); outline: none; }
+  .ta-launch-row { display: flex; gap: 10px; align-items: stretch; }
+  .ta-launch-row #ta-launch-input { flex: 1; min-width: 0; width: auto; }
+  .ta-launch-mic { flex-shrink: 0; width: 58px; border: 1.5px solid #cfd4d8; border-radius: 16px; background: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 0; }
+  .ta-launch-mic[hidden] { display: none; }
+  .ta-launch-mic:active { border-color: var(--navy); background: #f1f3f6; }
   #ta-launch-input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(24,34,51,0.12); }
   .chip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .chip-grid button, .chip-grid a { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: #fff; color: var(--navy); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; text-decoration: none; font-family: inherit; box-shadow: 0 1px 3px rgba(24,34,51,0.06); }
@@ -821,7 +826,10 @@
           <form class="ta-launch-form" id="ta-launch-form">
             <div class="chip-grid" id="ta-launch-chips"></div>
             <label class="sr-only" for="ta-launch-input">Type your question</label>
-            <input id="ta-launch-input" type="text" placeholder="Type your question…" autocomplete="off" enterkeyhint="send" />
+            <div class="ta-launch-row">
+              <input id="ta-launch-input" type="text" placeholder="Type your question…" autocomplete="off" enterkeyhint="send" />
+              <button type="button" class="ta-launch-mic" id="ta-launch-mic" aria-label="Send a voice message" title="Send a voice message" hidden>🎤</button>
+            </div>
             <button type="submit" class="ta-launch-send" id="ta-launch-send">Send <span aria-hidden="true">➤</span></button>
           </form>
         </div>
@@ -1265,6 +1273,20 @@
     openChat(false);
     sendPayload({ sessionId: sessionId, message: text }, text);
   });
+
+  // 🎤 on the phone launcher: opens the chat and starts recording with the
+  // chat's own voice button. Only shown when that button exists (browser can record).
+  (function () {
+    var mic = document.getElementById("ta-launch-mic");
+    var chatMic = document.querySelector("#ta-input-row .tc-voice-btn");
+    if (!mic || !chatMic) return;
+    mic.hidden = false;
+    mic.addEventListener("click", function () {
+      document.getElementById("ta-launch-input").blur();
+      openChat(false);
+      if (!chatMic.disabled) chatMic.click();
+    });
+  })();
 
   // Floating chat button. Phones: always (the chat opens full-screen).
   // Computers: whenever the Agent section isn't on screen — tapping it
