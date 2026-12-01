@@ -368,7 +368,8 @@
       "Almost done": "තව ටිකයි",
       "Do you want your goods insured?": "ඔබේ බඩු insure කරන්න ඕනද?",
       "Yes": "ඔව්", "No": "නැහැ",
-      "For insurance, please contact Supun on 03 9357 7228 for more details.": "Insurance සඳහා වැඩි විස්තර Supun ගෙන් අහන්න: 03 9357 7228.",
+      "Transco does not provide insurance — please arrange it with an insurance company. If you have any questions about insurance, call Supun on 03 9357 7228.": "Transco insurance දෙන්නේ නැහැ — insurance company එකකින් insurance කරගන්න. Insurance ගැන ප්‍රශ්නයක් තියෙනවා නම් Supun ට call කරන්න: 03 9357 7228.",
+      "TVs and electrical items (fridges, washing machines, microwaves…) have no door delivery — the receiver collects them from our Wattala warehouse.": "TV සහ විදුලි උපකරණ (fridge, washing machine, microwave…) door delivery නැහැ — ලබන කෙනා අපේ Wattala warehouse එකෙන් ගන්න ඕන.",
       "I declare that firearms, dangerous goods, chemicals, any prohibited items or commercial quantity of goods are not in the contents.": "ගිනි අවි, අනතුරුදායක බඩු, රසායන, තහනම් බඩු හෝ වාණිජ ප්‍රමාණයේ බඩු මේවායේ නැති බව මම ප්‍රකාශ කරමි.",
       "Type your full name to sign": "අත්සන් කිරීමට ඔබේ සම්පූර්ණ නම ලියන්න",
       "Signature": "අත්සන", "Sign here with your finger": "ඇඟිල්ලෙන් මෙතන අත්සන් කරන්න",
@@ -537,7 +538,8 @@
       "Almost done": "கிட்டத்தட்ட முடிந்தது",
       "Do you want your goods insured?": "உங்கள் பொருட்களுக்கு insurance வேண்டுமா?",
       "Yes": "ஆம்", "No": "இல்லை",
-      "For insurance, please contact Supun on 03 9357 7228 for more details.": "Insurance பற்றிய மேலும் விவரங்களுக்கு Supun ஐ அழையுங்கள்: 03 9357 7228.",
+      "Transco does not provide insurance — please arrange it with an insurance company. If you have any questions about insurance, call Supun on 03 9357 7228.": "Transco insurance வழங்குவதில்லை — ஒரு insurance நிறுவனத்திடம் insurance செய்துகொள்ளுங்கள். Insurance பற்றி ஏதேனும் கேள்வி இருந்தால் Supun ஐ அழையுங்கள்: 03 9357 7228.",
+      "TVs and electrical items (fridges, washing machines, microwaves…) have no door delivery — the receiver collects them from our Wattala warehouse.": "TV மற்றும் மின் சாதனங்களுக்கு (fridge, washing machine, microwave…) door delivery இல்லை — பெறுபவர் எங்கள் Wattala கிடங்கிலிருந்து பெற்றுக்கொள்ள வேண்டும்.",
       "I declare that firearms, dangerous goods, chemicals, any prohibited items or commercial quantity of goods are not in the contents.": "துப்பாக்கிகள், ஆபத்தான பொருட்கள், இரசாயனங்கள், தடைசெய்யப்பட்ட பொருட்கள் அல்லது வணிக அளவிலான பொருட்கள் இவற்றில் இல்லை என்று நான் அறிவிக்கிறேன்.",
       "Type your full name to sign": "கையொப்பமிட உங்கள் முழுப் பெயரை எழுதுங்கள்",
       "Signature": "கையொப்பம்", "Sign here with your finger": "விரலால் இங்கே கையொப்பமிடுங்கள்",
@@ -602,6 +604,13 @@
     ["cosmetics", "Cosmetics"], ["baby_products", "Baby products"], ["others", "Others"]];
   function catRow(key) { return state.contents.filter(function (c) { return c.category === key; })[0]; }
   // TV / electrical / electronics: insurance recommended (pre-ticked).
+  // TVs and electrical items to Sri Lanka by sea: collection from Wattala
+  // only, no door delivery (same rule as the bot and the server).
+  var COLLECT_ONLY_NOTE = "TVs and electrical items (fridges, washing machines, microwaves…) have no door delivery — the receiver collects them from our Wattala warehouse.";
+  function collectOnly() {
+    if (state.country !== "sri_lanka" || state.service === "air") return false;
+    return (state.boxes.tv || 0) > 0 || !!catRow("electrical");
+  }
   function needsInsurance() { return (state.boxes.tv || 0) > 0 || !!catRow("electrical") || !!catRow("electronics"); }
   function fresh() {
     return {
@@ -677,6 +686,7 @@
   var backBtn = document.getElementById("back");
 
   function render() {
+    if (collectOnly()) state.deliveryType = "collect";
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
     document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = t(el.getAttribute("data-t")); });
@@ -801,9 +811,13 @@
       // Door delivery or collection — on the first step, the same as the online booking form.
       // Air Freight is door delivery only (included, anywhere in Sri Lanka).
       if (state.service === "air") state.deliveryType = "door";
+      if (collectOnly()) state.deliveryType = "collect";
       html += "<h2>" + esc(t("How will the receiver get the boxes?")) + '</h2><div class="choices">' +
         (state.service === "air"
           ? choice('data-delivery="door"', true, "🚚", t("Door delivery"), t("Included with Air Freight — delivered anywhere in Sri Lanka."))
+          : collectOnly()
+          ? choice('data-delivery="collect"', true, "🏭", t("Collect from Wattala warehouse"), t("The receiver collects the boxes.")) + "</div>" +
+            '<div class="note info" style="margin-top:10px">📺 ' + esc(t(COLLECT_ONLY_NOTE)) + "</div><div>"
           : choice('data-delivery="door"', state.deliveryType === "door", "🚚", t("Door delivery"), t("Delivered to the receiver's address (extra charge).")) +
             choice('data-delivery="collect"', state.deliveryType === "collect", "🏭", state.country === "sri_lanka" ? t("Collect from Wattala warehouse") : t("Pickup from our warehouse"), t("The receiver collects the boxes."))) +
         "</div>";
@@ -1065,7 +1079,7 @@
       esc(t("You're sending a TV or electrical / electronic items. These can be damaged in transit, so it's better to use insurance.")) + "</div>";
     html += "<h2>" + esc(t("Do you want your goods insured?")) + '</h2><div class="choices two">' +
       choice('data-ins="yes"', state.insurance === true, "", t("Yes")) + choice('data-ins="no"', state.insurance === false, "", t("No")) + "</div>";
-    if (state.insurance === true) html += '<div class="note info" style="margin-top:10px">🛡️ ' + esc(t("For insurance, please contact Supun on 03 9357 7228 for more details.")) + "</div>";
+    if (state.insurance === true) html += '<div class="note info" style="margin-top:10px">🛡️ ' + esc(t("Transco does not provide insurance — please arrange it with an insurance company. If you have any questions about insurance, call Supun on 03 9357 7228.")) + "</div>";
     html += '<div style="height:22px"></div>';
     html += '<label class="check' + (badFields.declarationAccepted ? " bad" : "") + '"><input type="checkbox" id="declare"' + (state.declarationAccepted ? " checked" : "") + " /><span>" +
       esc(t("I declare that firearms, dangerous goods, chemicals, any prohibited items or commercial quantity of goods are not in the contents.")) + "</span></label>";
@@ -1108,6 +1122,7 @@
       return x.qty + " × " + (x.category === "others" ? x.description : t(cat ? cat[1] : x.category)) + (String(x.value || "").trim() !== "" ? " ($" + Number(x.value) + ")" : "");
     }).join(", ");
     var delivery = state.deliveryType === "door" ? t("Door delivery") : state.country === "sri_lanka" ? t("Collect from Wattala warehouse") : t("Pickup from our warehouse");
+    if (collectOnly()) delivery += " — " + t(COLLECT_ONLY_NOTE);
     function row(k, v, toStep) {
       return '<div class="rev-row"><div><div class="rev-k">' + esc(t(k)) + '</div><div class="rev-v">' + esc(v || "—") + '</div></div><button type="button" class="rev-edit" data-goto="' + toStep + '">' + esc(t("Edit")) + "</button></div>";
     }

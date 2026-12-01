@@ -23,7 +23,7 @@ const { ObjectId } = require('mongodb');
 const { customers, bookings, shipments, getDb } = require('./db');
 const {
   validatePerson, validateItems, validateContents, validateSignOff, validateDangerousGoods, validateLithiumDoc, cleanText, hasRealName,
-  COUNTRIES, SERVICE_LABELS, ITEM_TYPES, ITEM_LABELS, DELIVERY_LABELS, itemDetail
+  COUNTRIES, SERVICE_LABELS, ITEM_TYPES, ITEM_LABELS, DELIVERY_LABELS, collectOnly, itemDetail
 } = require('./customerTools');
 const { normalizePhoneNumber } = require('./normalizePhone');
 const pii = require('./pii');
@@ -106,11 +106,12 @@ function validateDropOff(input, { paper = false } = {}) {
   if (items.error) return { error: items.error, field: 'items' };
 
   // Air Freight is door delivery only (Sri Lanka-wide, included).
-  const deliveryType = serviceType === 'air' ? 'door' : body.deliveryType;
+  let deliveryType = serviceType === 'air' ? 'door' : body.deliveryType;
   if (!DELIVERY_LABELS[deliveryType]) return { error: 'Please choose door delivery or collection.', field: 'deliveryType' };
 
   const contents = validateContents(body.contents, { requireValue: true });
   if (contents.error) return contents;
+  if (collectOnly(country, serviceType, items.value, contents.value)) deliveryType = 'collect';
 
   const signOff = validateSignOff(body);
   if (signOff.error) return signOff;

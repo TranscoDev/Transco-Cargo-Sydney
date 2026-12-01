@@ -774,7 +774,7 @@ function FinaliseSection({
             {v ? "Yes" : "No"}
           </button>
         ))}
-        {insurance === true && <span className="text-muted-foreground">Contact Supun on 03 9357 7228 for cover.</span>}
+        {insurance === true && <span className="text-muted-foreground">Customer arranges cover with an insurance company (Transco doesn't insure). Questions: Supun on 03 9357 7228.</span>}
       </div>
 
       <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">

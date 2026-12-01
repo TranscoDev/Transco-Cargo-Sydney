@@ -77,6 +77,17 @@ const DELIVERY_LABELS = {
   collect: 'Collect from the destination warehouse'
 };
 
+// TVs and electrical items (fridges, washing machines, microwaves…) going
+// to Sri Lanka by sea have no door delivery — the receiver collects them
+// from the Wattala warehouse (same rule the bot gives). Customer forms
+// switch to collection; staff edits can still override.
+function collectOnly(country, service, items, contents) {
+  if (country !== 'sri_lanka' || service === 'air') return false;
+  const tv = (items || []).some(i => i && i.type === 'tv' && i.qty > 0);
+  const electrical = (contents || []).some(c => c && c.category === 'electrical');
+  return tv || electrical;
+}
+
 // Declaration details collected in the booking form (they replace the
 // external declaration form for bookings made online). Every field is
 // required. The account's own sender details are remembered on the
@@ -685,6 +696,7 @@ function createCustomerTools({
         if (before && !item.dims && before.dims) item.dims = before.dims;
       }
       if (!DELIVERY_LABELS[body.deliveryType]) return { error: 'Please choose door delivery or collection.', field: 'deliveryType' };
+      if (collectOnly(booking.country, booking.serviceType, items.value, contents.value)) body.deliveryType = 'collect';
       const handover = await validateHandover(body, { date: booking.requestedDateISO });
       if (handover.error) return handover;
       const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 300) : '';
@@ -1332,8 +1344,9 @@ function createCustomerTools({
     }
 
     // Air Freight is door delivery only (Sri Lanka-wide, included).
-    const deliveryType = service === 'air' ? 'door' : body.deliveryType;
+    let deliveryType = service === 'air' ? 'door' : body.deliveryType;
     if (!DELIVERY_LABELS[deliveryType]) return { error: 'Please choose door delivery or collection.' };
+    if (collectOnly(country, service, items, contentsCheck.value)) deliveryType = 'collect';
 
     // The receiver's town, whichever delivery option — a collection
     // booking no longer asks for a separate delivery location.
@@ -1650,6 +1663,7 @@ module.exports = {
   ITEM_LABELS,
   itemDetail,
   DELIVERY_LABELS,
+  collectOnly,
   DECLARATION_FORM_URL,
   SHIPMENT_STATUS_LABELS
 };

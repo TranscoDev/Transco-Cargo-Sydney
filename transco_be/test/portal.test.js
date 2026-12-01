@@ -1744,7 +1744,8 @@ test('home pickup instead of a drop-off slot; the customer can edit their own bo
   assert.equal(edited.status, 200, JSON.stringify(edited.body));
   const after = await db.collection('bookings').findOne({ _id: stored._id });
   assert.equal(after.boxSummary, '2 Tea Chests, 1 TV (up to 35")');
-  assert.equal(after.deliveryType, 'door');
+  // A TV to Sri Lanka by sea is Wattala collection only — door is switched.
+  assert.equal(after.deliveryType, 'collect');
   assert.equal(after.handover, 'dropoff');
   assert.equal(after.requestedDateISO, slot.date);
   assert.equal(after.customerNotes, 'Fragile');
