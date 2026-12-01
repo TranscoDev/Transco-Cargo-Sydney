@@ -698,8 +698,27 @@ function createCustomerTools({
       });
     }
     await bookings().updateOne({ _id: booking._id, customerId }, { $set: set });
-    broadcast('booking.details_changed', { _id: String(booking._id), boxSummary: set.boxSummary || booking.boxSummary || null });
+    await broadcastDetails(booking._id);
     return { booking: shapeBooking({ ...booking, ...set }, shipment) };
+  }
+
+  // Tells open consoles the booking changed. Always the full set of
+  // fields the console's "booking.details_changed" handler replaces —
+  // a short payload blanks the receiver/destination on screen.
+  async function broadcastDetails(_id) {
+    const updated = await bookings().findOne({ _id });
+    if (!updated) return;
+    broadcast('booking.details_changed', {
+      _id: String(_id),
+      boxSummary: updated.boxSummary || null,
+      boxCount: updated.boxCount || null,
+      destination: updated.destination || null,
+      deliveryType: updated.deliveryType || null,
+      customerNotes: updated.customerNotes || null,
+      receiver: updated.receiver
+        ? { fullName: updated.receiver.fullName, town: updated.receiver.town, address: updated.receiver.address || null, mobile: updated.receiver.mobile || null }
+        : null
+    });
   }
 
   function shapeShipment(shipment, { booking, batch } = {}) {
@@ -1095,7 +1114,7 @@ function createCustomerTools({
       discount: discount || null, total
     };
     await bookings().updateOne({ _id }, { $set: { costing, price: total, officeUse } });
-    broadcast('booking.details_changed', { _id: String(_id), boxSummary: b.boxSummary || null });
+    await broadcastDetails(_id);
     return { costing };
   }
 
@@ -1159,18 +1178,7 @@ function createCustomerTools({
         $push: { staffEdits: { $each: [{ at: now, by: staffEmail || 'staff', changed }], $slice: -50 } }
       }
     );
-    const updated = await bookings().findOne({ _id });
-    broadcast('booking.details_changed', {
-      _id: String(_id),
-      boxSummary: updated.boxSummary || null,
-      boxCount: updated.boxCount || null,
-      destination: updated.destination || null,
-      deliveryType: updated.deliveryType || null,
-      customerNotes: updated.customerNotes || null,
-      receiver: updated.receiver
-        ? { fullName: updated.receiver.fullName, town: updated.receiver.town, address: updated.receiver.address || null, mobile: updated.receiver.mobile || null }
-        : null
-    });
+    await broadcastDetails(_id);
     return { ok: true, changed };
   }
 
