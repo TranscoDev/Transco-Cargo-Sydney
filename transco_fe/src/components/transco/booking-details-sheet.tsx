@@ -774,7 +774,7 @@ function FinaliseSection({
             {v ? "Yes" : "No"}
           </button>
         ))}
-        {insurance === true && <span className="text-muted-foreground">Customer arranges cover with an insurance company (Transco doesn't insure). Questions: Supun on 03 9357 7228.</span>}
+        {insurance === true && <span className="text-muted-foreground">Customer gets cover from Midas Insurance Brokers (1300 664 272, midas.net.au) — Transco doesn't insure. Questions: Supun on 03 9357 7228.</span>}
       </div>
 
       <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
